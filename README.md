@@ -1,6 +1,6 @@
-# ARGUS // CSV Diff & Anomaly Engine
+# ARGUS // CSV Auditing & Anomaly Tool
 
-A lightweight data-auditing and anomaly-detection tool built with Python and Flask. Compares baseline and target CSV datasets in memory to flag field-level mutations, added or removed rows, and duplicate primary keys without retaining uploaded files.
+A data-auditing and anomaly-detection tool built with Python and Flask. Compares baseline and target CSV datasets in memory to flag field-level mutations, added or removed rows and duplicate primary keys without retaining uploaded files.
 
 ## Capabilities
 - **Field-Level Mutation Detection:** Indexes rows by a configurable primary key and compares column values to highlight exact `before` and `after` changes.
@@ -10,13 +10,13 @@ A lightweight data-auditing and anomaly-detection tool built with Python and Fla
 - **Standalone CLI (`argus.py`):** Run automated diffs directly from the terminal and generate structured JSON audit reports.
 
 ## Project Structure
-- `argus.py` — Core CSV indexing, set-diff engine, and CLI entrypoint
-- `app.py` — Flask web server (in-memory CSV parsing & report rendering)
-- `templates/index.html` — High-contrast ledger UI and JSON exporter
-- `old_records.csv` — Sample baseline dataset for testing
-- `new_records.csv` — Sample target dataset with deliberate anomalies
+- `argus.py` - Core CSV indexing, set-diff engine, and CLI entrypoint
+- `app.py` - Flask web server (in-memory CSV parsing & report rendering)
+- `templates/index.html` - High-contrast ledger UI and JSON exporter
+- `old_records.csv` - Sample baseline dataset for testing
+- `new_records.csv` - Sample target dataset with deliberate anomalies
 - `requirements.txt` — Python dependencies (`Flask`, `Gunicorn`)
-- `Procfile` — Production WSGI server command
+- `Procfile` - Production WSGI server command
 
 ## Run Locally
 
