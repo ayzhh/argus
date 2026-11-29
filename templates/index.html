@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ARGUS // CSV Diff & Anomaly Engine</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 24px 16px;
+      background: #f6f5f0;
+      color: #111111;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+      line-height: 1.45;
+    }
+    .wrap {
+      max-width: 780px;
+      margin: 0 auto;
+    }
+    header {
+      border-bottom: 2px solid #111;
+      padding-bottom: 12px;
+      margin-bottom: 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    h1 {
+      margin: 0;
+      font-size: 1.35rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+    .meta {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.78rem;
+      color: #555;
+    }
+    form {
+      border: 1px solid #111;
+      background: #ffffff;
+      padding: 18px;
+      display: grid;
+      grid-template-columns: 1fr 1fr 140px;
+      gap: 14px;
+      align-items: end;
+    }
+    @media (max-width: 640px) {
+      form { grid-template-columns: 1fr; }
+    }
+    label {
+      display: block;
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      margin-bottom: 6px;
+    }
+    input[type="file"], input[type="text"] {
+      width: 100%;
+      border: 1px solid #111;
+      padding: 7px 8px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.82rem;
+      background: #faf9f5;
+    }
+    button {
+      grid-column: 1 / -1;
+      background: #111111;
+      color: #f6f5f0;
+      border: 1px solid #111111;
+      padding: 11px 16px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.85rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      cursor: pointer;
+    }
+    button:hover { background: #2b2b2b; }
+    .btn-secondary {
+      background: #ffffff;
+      color: #111111;
+      margin-top: 12px;
+      display: inline-block;
+      width: auto;
+    }
+    .btn-secondary:hover { background: #eae8e1; }
+    .error-box {
+      margin-top: 20px;
+      border: 1px solid #b91c1c;
+      background: #fef2f2;
+      color: #991b1b;
+      padding: 12px 14px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.85rem;
+    }
+    .stats {
+      margin-top: 24px;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      border: 1px solid #111;
+      background: #fff;
+    }
+    @media (max-width: 540px) {
+      .stats { grid-template-columns: repeat(2, 1fr); }
+    }
+    .stat {
+      padding: 12px 14px;
+      border-right: 1px solid #111;
+      border-bottom: 1px solid #111;
+    }
+    .stat-num {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 1.4rem;
+      font-weight: 700;
+    }
+    .stat-label {
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: #555;
+    }
+    section {
+      margin-top: 24px;
+      border: 1px solid #111;
+      background: #fff;
+    }
+    section h2 {
+      margin: 0;
+      padding: 10px 14px;
+      font-size: 0.82rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      border-bottom: 1px solid #111;
+      background: #efede6;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.82rem;
+    }
+    th, td {
+      text-align: left;
+      padding: 9px 14px;
+      border-bottom: 1px solid #ddd;
+      vertical-align: top;
+    }
+    th { font-size: 0.74rem; text-transform: uppercase; color: #555; }
+    tr:last-child td { border-bottom: none; }
+    .tag {
+      display: inline-block;
+      padding: 1px 6px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      border: 1px solid #111;
+    }
+    .tag-add { background: #dcfce7; }
+    .tag-rem { background: #fee2e2; }
+    .tag-mod { background: #fef3c7; }
+    .tag-dup { background: #f3e8ff; }
+    .old-val { text-decoration: line-through; color: #991b1b; }
+    .new-val { font-weight: 700; color: #166534; }
+    .empty { padding: 14px; font-family: ui-monospace, monospace; font-size: 0.82rem; color: #666; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <h1>ARGUS // Data Diff Engine</h1>
+      <span class="meta">IN-MEMORY CSV AUDIT · ZERO RETENTION</span>
+    </header>
+
+    <form method="POST" enctype="multipart/form-data">
+      <div>
+        <label>Baseline CSV (Old)</label>
+        <input type="file" name="old_file" accept=".csv" required />
+      </div>
+      <div>
+        <label>Target CSV (New)</label>
+        <input type="file" name="new_file" accept=".csv" required />
+      </div>
+      <div>
+        <label>Primary Key</label>
+        <input type="text" name="key_col" value="{{ key_col }}" required />
+      </div>
+      <button type="submit">Run Audit Comparison</button>
+    </form>
+
+    {% if error %}
+      <div class="error-box">ERR: {{ error }}</div>
+    {% endif %}
+
+    {% if report %}
+      <div class="stats">
+        <div class="stat">
+          <div class="stat-num">{{ report.summary.modified_count }}</div>
+          <div class="stat-label">Modified</div>
+        </div>
+        <div class="stat">
+          <div class="stat-num">{{ report.summary.added_count }}</div>
+          <div class="stat-label">Added</div>
+        </div>
+        <div class="stat">
+          <div class="stat-num">{{ report.summary.removed_count }}</div>
+          <div class="stat-label">Removed</div>
+        </div>
+        <div class="stat">
+          <div class="stat-num">{{ report.summary.new_duplicates }}</div>
+          <div class="stat-label">Duplicates</div>
+        </div>
+      </div>
+
+      <button type="button" class="btn-secondary" onclick="downloadReport()">Export anomaly_report.json</button>
+      <script id="rawJson" type="application/json">{{ report_json | safe }}</script>
+
+      <!-- MODIFIED -->
+      <section>
+        <h2><span class="tag tag-mod">~ MODIFIED</span> Field-Level Edits</h2>
+        {% if report.modified %}
+          <table>
+            <thead>
+              <tr><th>Key ({{ report.key_column }})</th><th>Column</th><th>Before</th><th>After</th></tr>
+            </thead>
+            <tbody>
+              {% for item in report.modified %}
+                {% for col, diff in item.changes.items() %}
+                  <tr>
+                    <td>{{ item[report.key_column] }}</td>
+                    <td>{{ col }}</td>
+                    <td class="old-val">{{ diff.old }}</td>
+                    <td class="new-val">{{ diff.new }}</td>
+                  </tr>
+                {% endfor %}
+              {% endfor %}
+            </tbody>
+          </table>
+        {% else %}
+          <div class="empty">No field mutations detected.</div>
+        {% endif %}
+      </section>
+
+      <!-- ADDED & REMOVED -->
+      <section>
+        <h2><span class="tag tag-add">+ ADDED</span> &amp; <span class="tag tag-rem">- REMOVED</span> Row Deltas</h2>
+        {% if report.added or report.removed %}
+          <table>
+            <thead>
+              <tr><th>Delta</th><th>Record Payload</th></tr>
+            </thead>
+            <tbody>
+              {% for row in report.added %}
+                <tr><td><span class="tag tag-add">ADDED</span></td><td>{{ row }}</td></tr>
+              {% endfor %}
+              {% for row in report.removed %}
+                <tr><td><span class="tag tag-rem">REMOVED</span></td><td>{{ row }}</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        {% else %}
+          <div class="empty">No added or removed rows.</div>
+        {% endif %}
+      </section>
+
+      <!-- DUPLICATES -->
+      <section>
+        <h2><span class="tag tag-dup">! DUPLICATE</span> Key Collisions</h2>
+        {% if report.new_duplicates or report.old_duplicates %}
+          <div class="empty">
+            Target file duplicates: {{ report.new_duplicates or "None" }}<br />
+            Baseline file duplicates: {{ report.old_duplicates or "None" }}
+          </div>
+        {% else %}
+          <div class="empty">No duplicate keys found.</div>
+        {% endif %}
+      </section>
+    {% endif %}
+  </div>
+
+  <script>
+    function downloadReport() {
+      const raw = document.getElementById("rawJson").textContent;
+      const blob = new Blob([raw], { type: "application/json" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "anomaly_report.json";
+      a.click();
+    }
+  </script>
+</body>
+</html>
